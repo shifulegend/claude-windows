@@ -15,6 +15,15 @@
 
 ---
 
+### [2026-12-23 UTC] — `net` reported failure after succeeding
+- **Summary**: Setting the clock inside the setup script dropped the WinRM connection.
+- **Root Cause**: An 8 hour clock jump breaks the session that makes it.
+- **Affected Files/Modules**: `.claude/skills/summon-windows/vm.py`
+- **Detection Method**: Live test on a fresh disk.
+- **Correction**: Set the clock in a separate last call that expects the disconnect.
+- **Prevention Rule**: Make clock changes the final, separate step.
+
+
 ### [2026-12-23 UTC] — First VM boot hung
 - **Summary**: First VM boot hung.
 - **Root Cause**: QEMU `-cpu max` with 4 emulated cores stopped making disk progress.

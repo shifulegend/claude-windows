@@ -55,7 +55,7 @@ python3 $V run 'Get-ComputerInfo | Select-Object OsName, OsVersion'
 python3 $V stop      # clean shutdown, disk is kept
 ```
 `run` uses WinRM and can take about a minute per call.
-After `start`, a later boot takes about 2 minutes; wait and retry `run` if the connection is refused or reset.
+After `start`, a later boot takes about 3 minutes; wait and retry `run` if the connection is refused or reset.
 ## Internet
 Where `HTTPS_PROXY` is set, the VM's only way out is that proxy. After first-time setup run
 `python3 $V net` once: it sets the Windows proxy,

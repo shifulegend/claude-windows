@@ -77,7 +77,7 @@ def install():
     sh(D / 'venv/bin/pip', 'install', '-q', 'pywinrm')
     if not VHD.exists():
         part = D / 'win2022.vhd.part'
-        sh('curl', '-fSL', '--retry', '5', '-C', '-', '-o', part, URL)
+        sh('curl', '-fsSL', '--retry', '5', '-C', '-', '-o', part, URL)
         part.rename(VHD)
     if not DISK.exists():
         sh('qemu-img', 'create', '-q', '-f', 'qcow2', '-b', VHD, '-F', 'vpc', DISK)
@@ -97,16 +97,36 @@ def start():
        '-vga', 'std', '-display', 'none', '-usb', '-device', 'usb-tablet',
        '-monitor', f'unix:{MON},server,nowait', '-daemonize', '-pidfile', PID)
 
-def run(script):
+def session(timeout=280):
     import winrm
-    s = winrm.Session('http://127.0.0.1:5985/wsman', auth=('Administrator', PWFILE.read_text().strip()),
-                      transport='ntlm', proxy=None, operation_timeout_sec=280, read_timeout_sec=300)
-    r = s.run_ps(script)
+    return winrm.Session('http://127.0.0.1:5985/wsman', auth=('Administrator', PWFILE.read_text().strip()),
+                         transport='ntlm', proxy=None, operation_timeout_sec=timeout,
+                         read_timeout_sec=timeout + 20)
+
+def run(script):
+    try:
+        r = session().run_ps(script)
+    except Exception as e:
+        sys.exit(f'Windows did not answer ({type(e).__name__}). It may still be booting, or first-time '
+                 'setup is not finished; check with vm.py screenshot and retry.')
     sys.stdout.write(r.std_out.decode(errors='replace'))
     if r.status_code: sys.stderr.write(r.std_err.decode(errors='replace'))
-    sys.exit(r.status_code)
+    return r.status_code
+
+def set_clock():
+    now = time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime())
+    try:
+        session(90).run_ps(f"Set-Date ([DateTime]'{now}') | Out-Null")
+    except Exception:
+        pass  # a large clock jump drops the connection after the time has been set
 
 def main(cmd, *args):
+    live = ('screenshot', 'key', 'type-password', 'run', 'net')
+    if cmd in (*live, 'start') and not DISK.exists():
+        sys.exit('not installed yet: run vm.py install first')
+    if cmd in live and not running():
+        sys.exit('the VM is not running: run vm.py start')
+    if cmd == 'run' and len(args) != 1: sys.exit(__doc__)
     if cmd == 'install': install()
     elif cmd == 'start': start()
     elif cmd == 'status': print('running' if running() else 'stopped')
@@ -124,7 +144,9 @@ def main(cmd, *args):
         venv = str(D / 'venv/bin/python')
         if sys.prefix != str(D / 'venv'):
             os.execv(venv, [venv, __file__, cmd, *args])
-        run(net_script() if cmd == 'net' else args[0])
+        code = run(net_script() if cmd == 'net' else args[0])
+        if cmd == 'net' and not code: set_clock()
+        sys.exit(code)
     elif cmd == 'stop':
         if not running(): return print('not running')
         monitor('system_powerdown')

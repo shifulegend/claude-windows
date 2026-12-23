@@ -14,6 +14,14 @@
 
 ---
 
+### [2026-12-23 UTC] — Full Windows test on a fresh disk
+- **What Changed**: Clear messages before install and when the VM is stopped or booting; quiet download; `net` sets the clock.
+- **Why**: Commands failed with raw Python errors, and the clock stayed 8 hours ahead until a reboot.
+- **Affected Areas**: .claude/skills/summon-windows, README
+- **Related Commit**: see `git log`
+- **Risks / Follow-ups**: none
+
+
 ### [2026-12-23 UTC] — Internet access and `do` instruction
 - **What Changed**: Added `/summon-windows do "<task>"`. Internet: HTTPS through the container's proxy after running `net` once per disk (NAT where there is no proxy).
 - **Why**: Owner asked for plain-language tasks and internet in the emulated system.

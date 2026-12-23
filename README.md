@@ -83,7 +83,7 @@ Commands and first-time steps: [SKILL.md](.claude/skills/summon-windows/SKILL.md
 
 ## Status
 
-First boot about 9 minutes, later boots about 2, a command up to a minute.
+First boot about 9 minutes, later boots about 3, a command up to a minute.
 
 Internet: HTTPS through the container's proxy after running `net` once per disk (NAT where there is no proxy).
 
