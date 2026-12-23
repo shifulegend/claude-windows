@@ -17,6 +17,12 @@ Cloud sessions run Linux and often have no hardware virtualization. This skill e
 
 Ask Claude, for example: "Spin up Windows and check this PowerShell script."
 
+Or give it a task directly:
+
+```text
+/summon-windows do "open PowerShell and report the Windows version"
+```
+
 Or run it yourself:
 
 ```bash
