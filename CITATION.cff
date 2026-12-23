@@ -3,10 +3,10 @@
 # Docs: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-citation-files
 
 cff-version: 1.2.0
-message: "If you use this template, please cite it as below."
+message: "If you use this software, please cite it as below."
 type: software
-title: "golden-template"
-abstract: "Cross-tool AI development golden template for GitHub Copilot, Claude Code, and Google Antigravity."
+title: "claude-windows"
+abstract: "A Claude Code skill that boots Windows Server 2022 inside a Linux cloud container and runs PowerShell in it."
 authors:
   - family-names: ""
     given-names: "shifulegend"
@@ -14,6 +14,6 @@ authors:
     website: "https://github.com/shifulegend"
 version: "1.0.0"
 date-released: "2026-06-27"
-url: "https://github.com/shifulegend/golden-template"
-repository-code: "https://github.com/shifulegend/golden-template"
+url: "https://github.com/shifulegend/claude-windows"
+repository-code: "https://github.com/shifulegend/claude-windows"
 license: MIT

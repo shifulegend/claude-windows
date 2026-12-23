@@ -1,81 +1,49 @@
-# Golden Template — shifulegend
+# Claude Windows
 
-A cross-tool AI development template for starting any new repository with a documentation-first, modular, verification-first, security-first workflow.
+A Claude Code skill that boots Windows Server 2022 inside a Linux cloud container and runs PowerShell in it.
 
-## What's Included
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-### Shared Canonical Memory (`docs/ai/`)
-| File | Purpose |
-|------|---------|
-| `project-overview.md` | Project purpose, stack, architecture |
-| `engineering-rules.md` | Modularity, zero-hardcoding, verification rules |
-| `mistakes.md` | Central mistake log — read first every session |
-| `decision-log.md` | Timestamped decisions |
-| `change-trace.md` | Notable changes per sub-step |
-| `session-start-checklist.md` | Mandatory startup checklist |
-| `commit-log-guidance.md` | Commit message standards |
-| `tool-sync-policy.md` | How tool-specific files stay in sync |
-| `architecture.md` | System architecture, components, integrations |
-| `testing-strategy.md` | Test types, coverage targets, regression policy |
-| `context-efficiency.md` | Token-minimization: structural code search, repo-map, output compression, prompt-cache ordering |
-| `readme-guidance.md` | README standard: 5-second filter, anatomy, archetypes, accessibility, pre-commit checklist |
+```mermaid
+flowchart LR
+  A[You ask Claude] --> B[summon-windows skill] --> C[QEMU in the container] --> D["Windows Server 2022 (evaluation)"]
+```
 
-### GitHub Copilot (`.github/`)
-- `copilot-instructions.md` — repo-wide instructions
-- `instructions/*.instructions.md` — scoped instructions (core, docs, tests, config)
-- `prompts/*.prompt.md` — reusable prompts (start-session, plan, implement, review, debug, memory)
+## Why
 
-### Claude Code (`CLAUDE.md` + `.claude/`)
-- `CLAUDE.md` — project memory entrypoint
-- `.claude/rules/` — modular scoped rules (core, docs, tests, config)
-- `.claude/skills/` — reusable skills (session-start, project-memory, review-verify, implement)
+Cloud sessions run Linux and often have no hardware virtualization. This skill emulates the machine with QEMU so Claude can still try something on real Windows.
 
-### Google Antigravity (`gemini/` + `.agents/`)
-- `gemini/GEMINI.md` — global Antigravity rules
-- `AGENTS.md` — cross-tool portability layer
-- `.agents/rules/` — scoped rules (core, docs, tests, config)
-- `.agents/workflows/` — reusable workflows (start-session, review-verify, update-memory)
+## Use it
 
-### Security & Dependencies
-- `.github/workflows/ci.yml` — CI: lint, typecheck, test, build (stub steps pass until you replace them; keep any `run:` value containing `: ` in quotes)
-- `.github/dependabot.yml` — automated dependency updates
-- `CODEOWNERS` — auto-assign reviewers per path
+Ask Claude, for example: "Spin up Windows and check this PowerShell script."
 
-### Developer Experience
-- `LICENSE` — MIT
-- `.gitignore` — comprehensive multi-stack gitignore
-- `.env.example` — safe env template (never commit `.env`)
-- `CITATION.cff` — GitHub-native citation support
-- `docs/SETUP.md` — first-time setup guide
-- `docs/BRANCHES.md` — branch strategy and protection rules
-- `docs/README.template.md` — README skeleton that follows `docs/ai/readme-guidance.md`
+Or run it yourself:
 
-## How to Use
+```bash
+python3 .claude/skills/summon-windows/vm.py install
+python3 .claude/skills/summon-windows/vm.py start
+```
 
-### Create a New Repo from This Template
-1. Go to [github.com/shifulegend/golden-template](https://github.com/shifulegend/golden-template)
-2. Click **Use this template** → **Create a new repository**
-3. Fill in the new repo details and create
+## Install
 
-### After Creating from Template
-1. `cp .env.example .env` and fill in real values
-2. Update `docs/ai/project-overview.md` — purpose, stack, architecture
-3. Update `docs/ai/architecture.md` — components, data flow, integrations
-4. Update `docs/SETUP.md` — actual commands for your stack
-5. Uncomment the right `dependabot.yml` ecosystem block
-6. Enable branch protection rules (Settings → Branches)
-7. Rewrite `README.md` for your project: copy `docs/README.template.md` over it, fill it in following `docs/ai/readme-guidance.md`, and run its checklist
-8. Search for `TODO` markers and fill them in
-9. Run your first AI session using the `start-session` prompt/skill/workflow
+Copy the skill to your personal skills folder to use it in any project:
 
-## Core Principles
-- **Extremely modular** — smallest sensible unit, explicit interfaces
-- **Zero hard-coding** — config files, env vars, schemas, or databases for all behavior
-- **Documentation-first** — docs updated proactively every session by AI agents
-- **Mistake-first sessions** — always read mistake log before coding
-- **Granular commits** — one small, reviewable sub-step per commit
-- **Security-first** — CODEOWNERS, Dependabot, CodeQL, secret scanning, .env.example
-- **Cross-tool portable** — Claude Code, GitHub Copilot, and Google Antigravity all supported
+```bash
+mkdir -p ~/.claude/skills && cp -r .claude/skills/summon-windows ~/.claude/skills/
+```
 
-## AI Agent Dynamic Update Rule
-All `docs/ai/` files and tool adapter files are **dynamic**. Any AI agent working in a repo created from this template must proactively update them every session — without waiting for explicit user prompts. See `docs/ai/tool-sync-policy.md`.
+The commands in `SKILL.md` assume the skill sits in the project; adjust the path if you copy it.
+
+## Requirements
+
+About 12 GB free disk, 10 GB free RAM, root with apt, access to Microsoft, apt and PyPI hosts.
+
+Commands and first-time steps: [SKILL.md](.claude/skills/summon-windows/SKILL.md).
+
+## Status
+
+Beta. Without hardware virtualization: first boot about 9 minutes, later boots about 2, a command up to a minute. The hardware-virtualization path is untested.
+
+## Licence
+
+This repository is [MIT](LICENSE). Windows is downloaded from Microsoft at install time and is covered by Microsoft's evaluation license (aka.ms/useterms). It is not part of this repository.

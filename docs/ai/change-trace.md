@@ -14,6 +14,13 @@
 
 ---
 
+### [2026-12-23 UTC] — Add the summon-windows skill
+- **What Changed**: Added `.claude/skills/summon-windows/`, a project README and project overview.
+- **Why**: Owner asked for a skill that runs Windows Server 2022 (evaluation) in a cloud container.
+- **Affected Areas**: .claude/skills, README, docs/ai
+- **Related Commit**: see `git log`
+- **Risks / Follow-ups**: Beta. Without hardware virtualization: first boot about 9 minutes, later boots about 2, a command up to a minute. The hardware-virtualization path is untested.
+
 ### [2026-10-30 IST] — Fix CI YAML and embed the README standard
 - **What Changed**: Quoted the CI stub `run:` values (the workflow was invalid YAML). Added `docs/ai/readme-guidance.md` and `docs/README.template.md`; added README Standard pointers to `CLAUDE.md`, `AGENTS.md`, `gemini/GEMINI.md`, `.github/copilot-instructions.md`, and a bullet to each docs rule file; updated `tool-sync-policy.md` and the template README.
 - **Why**: CI failed on every push for this template and its children; owner asked to embed the readme-guidance playbook.

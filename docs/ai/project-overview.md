@@ -3,13 +3,13 @@
 <!-- DYNAMIC FILE — updated automatically by AI agents every session as applicable -->
 
 ## Purpose
-<!-- TODO: Describe what this project does and for whom -->
+A Claude Code skill that boots Windows Server 2022 inside a Linux cloud container and runs PowerShell in it.
 
 ## Stack & Key Dependencies
-<!-- TODO: List language, frameworks, runtime, key libraries -->
+Python 3, QEMU, Windows Server 2022 (evaluation).
 
 ## Architecture Overview
-<!-- TODO: High-level architecture: components, data flow, integration boundaries -->
+`.claude/skills/summon-windows/vm.py` installs and drives the emulator; `SKILL.md` tells the agent how to use it.
 
 ## Important Directories
 | Directory | Purpose |
