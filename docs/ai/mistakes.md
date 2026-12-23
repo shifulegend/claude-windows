@@ -15,6 +15,24 @@
 
 ---
 
+### [2026-12-23 UTC] — First VM boot hung
+- **Summary**: First VM boot hung.
+- **Root Cause**: QEMU `-cpu max` with 4 emulated cores stopped making disk progress.
+- **Affected Files/Modules**: `.claude/skills/summon-windows/`
+- **Detection Method**: Live test in a cloud container.
+- **Correction**: Use `qemu64` plus SSE4/POPCNT with 2 cores when KVM is absent.
+- **Prevention Rule**: Watch disk growth, not only the screen, to tell slow from hung.
+
+
+### [2026-12-23 UTC] — Fresh Windows rejected HTTPS certificates behind the proxy
+- **Summary**: Fresh Windows rejected HTTPS certificates behind the proxy.
+- **Root Cause**: Windows fetches certificate authorities on demand, which the proxy-only network blocks.
+- **Affected Files/Modules**: `.claude/skills/summon-windows/`
+- **Detection Method**: Live test in a cloud container.
+- **Correction**: `net` copies the container's trusted certificate list into Windows.
+- **Prevention Rule**: Test HTTPS from inside the guest, not only from the host.
+
+
 ### [2026-10-30 IST] — CI workflow rejected before any job ran
 - **Summary**: Every push to the template and to repos created from it failed CI with "workflow file issue".
 - **Root Cause**: Stub steps `run: echo "TODO: npm ..."` are unquoted YAML scalars containing `: `, which YAML rejects.

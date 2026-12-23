@@ -57,9 +57,12 @@ python3 $V stop      # clean shutdown, disk is kept
 ```
 `run` uses WinRM and can take about a minute per call without KVM.
 After `start`, a later boot takes about 2 minutes; wait and retry `run` if the connection is refused or reset.
-The VM has NAT networking, subject to the container's network rules. Set `WINVM_OFFLINE=1`
-before `start` to cut it off. Internet access from inside Windows is untested, and a
-container that requires an HTTP proxy may need that proxy configured in Windows.
+## Internet
+Where `HTTPS_PROXY` is set, the VM's only way out is that proxy. After first-time setup run
+`python3 $V net` once: it sets the Windows proxy,
+the time zone (UTC), and trusts the container's certificate list.
+Only HTTPS through the proxy works (no ping or DNS lookups). Without a proxy the VM uses NAT.
+`WINVM_OFFLINE=1` before `start` cuts it off.
 
 ## Limits
 - Do not run this at the same time as another emulator: on a 16 GB container the kernel killed this VM.

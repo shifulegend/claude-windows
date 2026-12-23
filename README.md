@@ -50,6 +50,8 @@ Commands and first-time steps: [SKILL.md](.claude/skills/summon-windows/SKILL.md
 
 Beta. Without hardware virtualization: first boot about 9 minutes, later boots about 2, a command up to a minute. The hardware-virtualization path is untested.
 
+Internet: HTTPS through the container's proxy after running `net` once per disk (NAT where there is no proxy).
+
 ## Licence
 
 This repository is [MIT](LICENSE). Windows is downloaded from Microsoft at install time and is covered by Microsoft's evaluation license (aka.ms/useterms). It is not part of this repository.

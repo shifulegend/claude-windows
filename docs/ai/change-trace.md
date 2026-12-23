@@ -14,6 +14,14 @@
 
 ---
 
+### [2026-12-23 UTC] — Internet access and `do` instruction
+- **What Changed**: Added `/summon-windows do "<task>"`. Internet: HTTPS through the container's proxy after running `net` once per disk (NAT where there is no proxy).
+- **Why**: Owner asked for plain-language tasks and internet in the emulated system.
+- **Affected Areas**: .claude/skills/summon-windows, README
+- **Related Commit**: see `git log`
+- **Risks / Follow-ups**: Only HTTPS works behind a proxy. Beta. Without hardware virtualization: first boot about 9 minutes, later boots about 2, a command up to a minute. The hardware-virtualization path is untested.
+
+
 ### [2026-12-23 UTC] — Add the summon-windows skill
 - **What Changed**: Added `.claude/skills/summon-windows/`, a project README and project overview.
 - **Why**: Owner asked for a skill that runs Windows Server 2022 (evaluation) in a cloud container.

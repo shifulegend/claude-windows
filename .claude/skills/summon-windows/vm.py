@@ -6,9 +6,11 @@ vm.py screenshot            -> prints the PNG path
 vm.py key KEY...            (QEMU names: ret tab esc alt-a ctrl-alt-delete)
 vm.py type-password         types the Administrator password into the VM
 vm.py run 'POWERSHELL'      needs a signed-in-once, booted VM
+vm.py net                    once per disk: point Windows at the container's proxy
 """
 import os, secrets, shutil, socket, subprocess, sys, time
 from pathlib import Path
+from urllib.parse import urlparse
 
 D = Path(os.environ.get('WINVM_DIR', Path.home() / '.cache/winvm')).resolve()
 URL = 'https://go.microsoft.com/fwlink/p/?LinkID=2195166&clcid=0x409&culture=en-us&country=US'
@@ -16,6 +18,42 @@ VHD, DISK, MON, PID, PWFILE = (D / n for n in
     ('win2022.vhd', 'disk.qcow2', 'mon.sock', 'qemu.pid', 'admin-password.txt'))
 
 def sh(*a): subprocess.run([str(x) for x in a], check=True)
+
+def proxy():
+    """(host, port) from HTTPS_PROXY, or None on a machine without one."""
+    u = urlparse(os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy') or '')
+    return (u.hostname, u.port) if u.hostname and u.port else None
+
+def roots():
+    """The container's trusted certificate list, including any proxy certificate."""
+    return Path(os.environ.get('SSL_CERT_FILE', '/etc/ssl/certs/ca-certificates.crt'))
+
+def nic():
+    base = 'user,model=e1000,hostfwd=tcp:127.0.0.1:5985-:5985'
+    if os.environ.get('WINVM_OFFLINE'): return base + ',restrict=on'
+    if not proxy(): return base + ',restrict=off'
+    host, port = proxy()  # the proxy is then the VM's only way out: 10.0.2.100:3128
+    shutil.copyfile(roots(), D / 'roots.pem')  # served to the VM at 10.0.2.101:80
+    return (base + f',restrict=on,guestfwd=tcp:10.0.2.100:3128-cmd:nc {host} {port}'
+            f',guestfwd=tcp:10.0.2.101:80-cmd:cat {D}/roots.pem')
+
+def net_script():
+    return r"""
+$pem = (New-Object IO.StreamReader((New-Object Net.Sockets.TcpClient('10.0.2.101', 80)).GetStream())).ReadToEnd()
+$store = New-Object Security.Cryptography.X509Certificates.X509Store('Root', 'LocalMachine')
+$store.Open('ReadWrite'); $n = 0
+foreach ($m in [regex]::Matches($pem, '-----BEGIN CERTIFICATE-----([^-]+)-----END CERTIFICATE-----')) {
+  $der = [Convert]::FromBase64String($m.Groups[1].Value)
+  $store.Add((New-Object Security.Cryptography.X509Certificates.X509Certificate2(,$der))); $n++
+}
+$store.Close()
+Set-TimeZone -Id UTC   # the VM clock runs in UTC
+netsh winhttp set proxy 10.0.2.100:3128 | Out-Null
+$k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
+Set-ItemProperty $k ProxyEnable 1; Set-ItemProperty $k ProxyServer '10.0.2.100:3128'
+[Environment]::SetEnvironmentVariable('HTTPS_PROXY', 'http://10.0.2.100:3128', 'Machine')
+"proxy configured, $n certificates trusted"
+"""
 
 def running():
     try:
@@ -32,6 +70,8 @@ def install():
     if not shutil.which('qemu-system-x86_64'):
         sh('apt-get', 'update', '-qq')
         sh('apt-get', 'install', '-y', '-qq', 'qemu-system-x86', 'qemu-utils', 'python3-venv')
+    if not shutil.which('nc'):
+        sh('apt-get', 'install', '-y', '-qq', 'netcat-openbsd')
     if not (D / 'venv/bin/python').exists():
         sh(sys.executable, '-m', 'venv', D / 'venv')
     sh(D / 'venv/bin/pip', 'install', '-q', 'pywinrm')
@@ -55,8 +95,7 @@ def start():
                '-cpu', 'qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt', '-smp', '2']
     sh('qemu-system-x86_64', '-M', 'pc', *cpu, '-m', os.environ.get('WINVM_MEM', '8G'),
        '-drive', f'file={DISK},if=ide,cache=unsafe',
-       # NAT networking; WINVM_OFFLINE=1 cuts the VM off. WinRM is forwarded on loopback only.
-       '-nic', f"user,model=e1000,restrict={'on' if os.environ.get('WINVM_OFFLINE') else 'off'},hostfwd=tcp:127.0.0.1:5985-:5985",
+       '-nic', nic(),
        '-vga', 'std', '-display', 'none', '-usb', '-device', 'usb-tablet',
        '-monitor', f'unix:{MON},server,nowait', '-daemonize', '-pidfile', PID)
 
@@ -82,11 +121,12 @@ def main(cmd, *args):
         for c in PWFILE.read_text().strip():
             k = {'!': 'shift-1', '-': 'minus'}.get(c, f'shift-{c.lower()}' if c.isupper() else c)
             monitor(f'sendkey {k}')
-    elif cmd == 'run':
+    elif cmd in ('run', 'net'):
+        if cmd == 'net' and not proxy(): return print('no proxy here; the VM already uses NAT')
         venv = str(D / 'venv/bin/python')
         if sys.prefix != str(D / 'venv'):
             os.execv(venv, [venv, __file__, cmd, *args])
-        run(args[0])
+        run(net_script() if cmd == 'net' else args[0])
     elif cmd == 'stop':
         if not running(): return print('not running')
         monitor('system_powerdown')
