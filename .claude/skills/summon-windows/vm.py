@@ -55,8 +55,8 @@ def start():
                '-cpu', 'qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt', '-smp', '2']
     sh('qemu-system-x86_64', '-M', 'pc', *cpu, '-m', os.environ.get('WINVM_MEM', '8G'),
        '-drive', f'file={DISK},if=ide,cache=unsafe',
-       # restrict=on: the VM has no outbound network; only WinRM is reachable, on loopback
-       '-nic', 'user,model=e1000,restrict=on,hostfwd=tcp:127.0.0.1:5985-:5985',
+       # NAT networking; WINVM_OFFLINE=1 cuts the VM off. WinRM is forwarded on loopback only.
+       '-nic', f"user,model=e1000,restrict={'on' if os.environ.get('WINVM_OFFLINE') else 'off'},hostfwd=tcp:127.0.0.1:5985-:5985",
        '-vga', 'std', '-display', 'none', '-usb', '-device', 'usb-tablet',
        '-monitor', f'unix:{MON},server,nowait', '-daemonize', '-pidfile', PID)
 
