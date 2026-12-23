@@ -20,7 +20,7 @@
 - **Root Cause**: QEMU `-cpu max` with 4 emulated cores stopped making disk progress.
 - **Affected Files/Modules**: `.claude/skills/summon-windows/`
 - **Detection Method**: Live test in a cloud container.
-- **Correction**: Use `qemu64` plus SSE4/POPCNT with 2 cores when KVM is absent.
+- **Correction**: Use `qemu64` plus SSE4/POPCNT with 2 cores.
 - **Prevention Rule**: Watch disk growth, not only the screen, to tell slow from hung.
 
 

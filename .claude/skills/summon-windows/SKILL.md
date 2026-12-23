@@ -24,8 +24,7 @@ sends messages or deletes the user's data.
 ## Check first
 - About 12 GB free disk for the download and VM, and 10 GB free RAM.
 - Network access to `go.microsoft.com`, `software-download.microsoft.com`, apt and PyPI.
-- `ls /dev/kvm`: without it QEMU emulates the CPU. It works but is very slow.
-  For plain Windows CI, a GitHub Actions `windows-latest` runner is much faster; say so.
+- QEMU emulates the CPU, so everything is slow.
 - Installing means accepting Microsoft's evaluation license (aka.ms/useterms).
   Tell the user before accepting it. The evaluation is time-limited.
 
@@ -39,7 +38,7 @@ Files go to `~/.cache/winvm` (override with `WINVM_DIR`). Never commit them.
 
 ## First-time setup (once per disk)
 Run `python3 $V screenshot`, Read the PNG, and check the screen before each step.
-Without KVM, expect minutes between screens (first boot was about 9 minutes).
+Expect minutes between screens (first boot was about 9 minutes).
 
 | Screen | Command |
 |---|---|
@@ -55,7 +54,7 @@ Without KVM, expect minutes between screens (first boot was about 9 minutes).
 python3 $V run 'Get-ComputerInfo | Select-Object OsName, OsVersion'
 python3 $V stop      # clean shutdown, disk is kept
 ```
-`run` uses WinRM and can take about a minute per call without KVM.
+`run` uses WinRM and can take about a minute per call.
 After `start`, a later boot takes about 2 minutes; wait and retry `run` if the connection is refused or reset.
 ## Internet
 Where `HTTPS_PROXY` is set, the VM's only way out is that proxy. After first-time setup run
@@ -66,7 +65,6 @@ Only HTTPS through the proxy works (no ping or DNS lookups). Without a proxy the
 
 ## Limits
 - Do not run this at the same time as another emulator: on a 16 GB container the kernel killed this VM.
-- The KVM branch in `vm.py` is untested.
 - The container is temporary: the VM is lost when it is reclaimed.
 - If the screen stays black with a spinner and `disk.qcow2` stops growing for
   10 minutes, the boot has hung: kill QEMU, delete `disk.qcow2`, run `install` again.

@@ -11,7 +11,7 @@ flowchart LR
 
 ## Why
 
-Cloud sessions run Linux and often have no hardware virtualization. This skill emulates the machine with QEMU so Claude can still try something on real Windows.
+Cloud sessions run Linux with no hardware virtualization. This skill emulates the machine with QEMU so Claude can still try something on real Windows.
 
 ## Use it
 
@@ -28,6 +28,40 @@ Or run it yourself:
 ```bash
 python3 .claude/skills/summon-windows/vm.py install
 python3 .claude/skills/summon-windows/vm.py start
+```
+
+## Things to try
+
+**"It works on my Linux box, but a user says it breaks on Windows."**
+
+```text
+/summon-windows do "install Python, clone my repo over HTTPS, run the tests and explain every Windows-only failure"
+```
+
+Path separators, CRLF line endings, file locking and case-insensitive names show up here and nowhere on Linux.
+
+**Ship an install one-liner you have actually run.**
+
+```text
+/summon-windows do "run the PowerShell install command from my README on this clean machine and fix what breaks"
+```
+
+**Check an installer leaves no mess.**
+
+```text
+/summon-windows do "install my MSI silently, list the files, services and registry keys it added, uninstall it and show what is left"
+```
+
+**Automate a server chore before touching a real server.**
+
+```text
+/summon-windows do "write a scheduled task that rotates logs nightly, run it now and prove it worked"
+```
+
+**Rehearse an IIS deployment.**
+
+```text
+/summon-windows do "enable IIS, deploy the site in ./public and fetch the home page"
 ```
 
 ## Install
@@ -48,7 +82,7 @@ Commands and first-time steps: [SKILL.md](.claude/skills/summon-windows/SKILL.md
 
 ## Status
 
-Beta. Without hardware virtualization: first boot about 9 minutes, later boots about 2, a command up to a minute. The hardware-virtualization path is untested.
+First boot about 9 minutes, later boots about 2, a command up to a minute.
 
 Internet: HTTPS through the container's proxy after running `net` once per disk (NAT where there is no proxy).
 

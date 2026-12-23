@@ -88,12 +88,10 @@ def install():
 def start():
     if running(): return print('already running')
     MON.unlink(missing_ok=True)
-    if os.access('/dev/kvm', os.W_OK):
-        cpu = ['-accel', 'kvm', '-cpu', 'host', '-smp', '4']
-    else:  # -cpu max with 4 cores hung during first boot; this combination booted
-        cpu = ['-accel', 'tcg,thread=multi,tb-size=2048',
-               '-cpu', 'qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt', '-smp', '2']
-    sh('qemu-system-x86_64', '-M', 'pc', *cpu, '-m', os.environ.get('WINVM_MEM', '8G'),
+    sh('qemu-system-x86_64', '-M', 'pc', 
+       # -cpu max with 4 cores hung during first boot; this combination boots
+       '-accel', 'tcg,thread=multi,tb-size=2048', '-cpu', 'qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt',
+       '-smp', '2', '-m', os.environ.get('WINVM_MEM', '8G'),
        '-drive', f'file={DISK},if=ide,cache=unsafe',
        '-nic', nic(),
        '-vga', 'std', '-display', 'none', '-usb', '-device', 'usb-tablet',
