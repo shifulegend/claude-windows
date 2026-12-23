@@ -3,6 +3,7 @@
 A Claude Code skill that boots Windows Server 2022 inside a Linux cloud container and runs PowerShell in it.
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Sponsor](https://img.shields.io/github/sponsors/shifulegend?label=Sponsor&logo=github&color=ea4aaa)](https://github.com/sponsors/shifulegend)
 
 ```mermaid
 flowchart LR
@@ -85,6 +86,13 @@ Commands and first-time steps: [SKILL.md](.claude/skills/summon-windows/SKILL.md
 First boot about 9 minutes, later boots about 2, a command up to a minute.
 
 Internet: HTTPS through the container's proxy after running `net` once per disk (NAT where there is no proxy).
+
+## Support Claude Windows
+
+Claude Windows is free and MIT-licensed. Sponsorships fund testing on more Windows versions and setups, and ongoing maintenance.
+
+- **Individuals:** [Sponsor on GitHub](https://github.com/sponsors/shifulegend) (monthly or one-time)
+- **Companies:** logo placement and maintenance sponsorship tiers are available on [GitHub Sponsors](https://github.com/sponsors/shifulegend).
 
 ## Licence
 
