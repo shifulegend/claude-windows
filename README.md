@@ -29,6 +29,7 @@ Or run it yourself:
 ```bash
 python3 .claude/skills/summon-windows/vm.py install
 python3 .claude/skills/summon-windows/vm.py start
+python3 .claude/skills/summon-windows/vm.py snapshot   # once set up; next time use `restore`
 ```
 
 ## Things to try
@@ -77,13 +78,13 @@ The commands in `SKILL.md` assume the skill sits in the project; adjust the path
 
 ## Requirements
 
-About 12 GB free disk, 10 GB free RAM, root with apt, access to Microsoft, apt and PyPI hosts.
+About 22 GB free disk, 10 GB free RAM, root with apt, access to Microsoft, apt and PyPI hosts.
 
 Commands and first-time steps: [SKILL.md](.claude/skills/summon-windows/SKILL.md).
 
 ## Status
 
-First boot about 9 minutes, later boots about 3, a command up to a minute.
+First boot about 9 minutes, later boots about 3 (about 1.5 when restoring a snapshot), a command up to a minute.
 
 Internet: HTTPS through the container's proxy after running `net` once per disk (NAT where there is no proxy).
 

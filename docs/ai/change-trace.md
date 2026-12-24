@@ -14,6 +14,14 @@
 
 ---
 
+### [2026-12-24 UTC] — Snapshot and restore
+- **What Changed**: Added `vm.py snapshot` and `vm.py restore`; the base disk is now converted to qcow2.
+- **Why**: Skip the cold boot. Suggested by Everyday15532 on Reddit.
+- **Affected Areas**: .claude/skills/summon-windows, README
+- **Related Commit**: see `git log`
+- **Risks / Follow-ups**: `restore` discards disk changes made after the snapshot.
+
+
 ### [2026-12-23 UTC] — Full Windows test on a fresh disk
 - **What Changed**: Clear messages before install and when the VM is stopped or booting; quiet download; `net` sets the clock.
 - **Why**: Commands failed with raw Python errors, and the clock stayed 8 hours ahead until a reboot.

@@ -2,6 +2,8 @@
 """Windows Server 2022 evaluation VM under QEMU.
 
 vm.py install | start | stop | status
+vm.py snapshot               save the running VM
+vm.py restore                start from the snapshot (discards later disk changes)
 vm.py screenshot            -> prints the PNG path
 vm.py key KEY...            (QEMU names: ret tab esc alt-a ctrl-alt-delete)
 vm.py type-password         types the Administrator password into the VM
@@ -14,8 +16,8 @@ from urllib.parse import urlparse
 
 D = Path(os.environ.get('WINVM_DIR', Path.home() / '.cache/winvm')).resolve()
 URL = 'https://go.microsoft.com/fwlink/p/?LinkID=2195166&clcid=0x409&culture=en-us&country=US'
-VHD, DISK, MON, PID, PWFILE = (D / n for n in
-    ('win2022.vhd', 'disk.qcow2', 'mon.sock', 'qemu.pid', 'admin-password.txt'))
+VHD, BASE, DISK, MON, PID, PWFILE = (D / n for n in
+    ('win2022.vhd', 'base.qcow2', 'disk.qcow2', 'mon.sock', 'qemu.pid', 'admin-password.txt'))
 
 def sh(*a): subprocess.run([str(x) for x in a], check=True)
 
@@ -75,17 +77,47 @@ def install():
     if not (D / 'venv/bin/python').exists():
         sh(sys.executable, '-m', 'venv', D / 'venv')
     sh(D / 'venv/bin/pip', 'install', '-q', 'pywinrm')
-    if not VHD.exists():
-        part = D / 'win2022.vhd.part'
-        sh('curl', '-fsSL', '--retry', '5', '-C', '-', '-o', part, URL)
-        part.rename(VHD)
     if not DISK.exists():
-        sh('qemu-img', 'create', '-q', '-f', 'qcow2', '-b', VHD, '-F', 'vpc', DISK)
+        if not BASE.exists():
+            if not VHD.exists():
+                part = D / 'win2022.vhd.part'
+                sh('curl', '-fsSL', '--retry', '5', '-C', '-', '-o', part, URL)
+                part.rename(VHD)
+            # QEMU cannot snapshot a VM whose disk chain includes a VHD
+            sh('qemu-img', 'convert', '-O', 'qcow2', VHD, D / 'base.part')
+            (D / 'base.part').rename(BASE); VHD.unlink()
+        sh('qemu-img', 'create', '-q', '-f', 'qcow2', '-b', BASE, '-F', 'qcow2', DISK)
     if not PWFILE.exists():
         PWFILE.write_text(f'Vm-{secrets.token_hex(6)}!\n'); PWFILE.chmod(0o600)
     print('installed in', D)
 
-def start():
+def monitor_wait(cmd):
+    """Send a monitor command and return its output once it has finished."""
+    with socket.socket(socket.AF_UNIX) as s:
+        s.connect(str(MON)); s.settimeout(600)
+        def reply():
+            b = b''
+            while not b.endswith(b'(qemu) '):
+                chunk = s.recv(4096)
+                if not chunk: break
+                b += chunk
+            return b.decode(errors='replace')
+        reply(); s.sendall((cmd + '\n').encode()); return reply()
+
+def snapshot():
+    out = monitor_wait('savevm ready')
+    if 'Error' in out: sys.exit(out[out.index('Error'):].split('\n')[0])
+    print('snapshot saved; vm.py restore goes back to this point')
+
+def restore():
+    if running(): sys.exit('the VM is running: run vm.py stop first')
+    info = subprocess.run(['qemu-img', 'snapshot', '-l', str(DISK)], capture_output=True, text=True).stdout
+    if ' ready ' not in info: sys.exit('no snapshot yet: start the VM, then run vm.py snapshot')
+    start('-loadvm', 'ready')
+    sh(D / 'venv/bin/python', __file__, 'clock')  # the clock resumes at the snapshot's time
+    print('restored')
+
+def start(*extra):
     if running(): return print('already running')
     MON.unlink(missing_ok=True)
     sh('qemu-system-x86_64', '-M', 'pc', 
@@ -93,7 +125,7 @@ def start():
        '-accel', 'tcg,thread=multi,tb-size=2048', '-cpu', 'qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt',
        '-smp', '2', '-m', os.environ.get('WINVM_MEM', '8G'),
        '-drive', f'file={DISK},if=ide,cache=unsafe',
-       '-nic', nic(),
+       '-nic', nic(), *extra,
        '-vga', 'std', '-display', 'none', '-usb', '-device', 'usb-tablet',
        '-monitor', f'unix:{MON},server,nowait', '-daemonize', '-pidfile', PID)
 
@@ -114,21 +146,28 @@ def run(script):
     return r.status_code
 
 def set_clock():
-    now = time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime())
+    s = session(90)
+    epoch = '[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()'
     try:
-        session(90).run_ps(f"Set-Date ([DateTime]'{now}') | Out-Null")
+        guest = int(s.run_ps(epoch).std_out)
+        # a call spends its time starting up and runs at the end, so compare with "now"
+        offset = int(time.time() - guest)
+        s.run_ps(f'Set-Date -Adjust ([TimeSpan]::FromSeconds({offset})) | Out-Null')
     except Exception:
         pass  # a large clock jump drops the connection after the time has been set
 
 def main(cmd, *args):
     live = ('screenshot', 'key', 'type-password', 'run', 'net')
-    if cmd in (*live, 'start') and not DISK.exists():
+    live += ('snapshot', 'clock')
+    if cmd in (*live, 'start', 'restore') and not DISK.exists():
         sys.exit('not installed yet: run vm.py install first')
     if cmd in live and not running():
         sys.exit('the VM is not running: run vm.py start')
     if cmd == 'run' and len(args) != 1: sys.exit(__doc__)
     if cmd == 'install': install()
     elif cmd == 'start': start()
+    elif cmd == 'snapshot': snapshot()
+    elif cmd == 'restore': restore()
     elif cmd == 'status': print('running' if running() else 'stopped')
     elif cmd == 'screenshot':
         png = D / 'screen.png'; png.unlink(missing_ok=True)
@@ -139,11 +178,12 @@ def main(cmd, *args):
         for c in PWFILE.read_text().strip():
             k = {'!': 'shift-1', '-': 'minus'}.get(c, f'shift-{c.lower()}' if c.isupper() else c)
             monitor(f'sendkey {k}')
-    elif cmd in ('run', 'net'):
+    elif cmd in ('run', 'net', 'clock'):
         if cmd == 'net' and not proxy(): return print('no proxy here; the VM already uses NAT')
         venv = str(D / 'venv/bin/python')
         if sys.prefix != str(D / 'venv'):
             os.execv(venv, [venv, __file__, cmd, *args])
+        if cmd == 'clock': return set_clock()
         code = run(net_script() if cmd == 'net' else args[0])
         if cmd == 'net' and not code: set_clock()
         sys.exit(code)

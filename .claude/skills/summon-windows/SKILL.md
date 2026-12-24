@@ -22,7 +22,7 @@ The license notice under "Check first" still applies. Ask before anything that s
 sends messages or deletes the user's data.
 
 ## Check first
-- About 12 GB free disk for the download and VM, and 10 GB free RAM.
+- About 22 GB free disk for the download, conversion and VM, and 10 GB free RAM.
 - Network access to `go.microsoft.com`, `software-download.microsoft.com`, apt and PyPI.
 - QEMU emulates the CPU, so everything is slow.
 - Installing means accepting Microsoft's evaluation license (aka.ms/useterms).
@@ -56,6 +56,15 @@ python3 $V stop      # clean shutdown, disk is kept
 ```
 `run` uses WinRM and can take about a minute per call.
 After `start`, a later boot takes about 3 minutes; wait and retry `run` if the connection is refused or reset.
+## Snapshot: skip the boot
+```bash
+python3 $V snapshot   # with the VM booted and set up the way you want it
+python3 $V stop
+python3 $V restore    # about 1.5 minutes instead of 2 to 3
+```
+`restore` rewinds the disk as well: changes made after `snapshot` are discarded.
+Use `start` to keep them. Run `snapshot` again to move the restore point.
+
 ## Internet
 Where `HTTPS_PROXY` is set, the VM's only way out is that proxy. After first-time setup run
 `python3 $V net` once: it sets the Windows proxy,
